@@ -1,8 +1,10 @@
 # Pi Roam on Railway and Docker
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/pi-roam?utm_medium=integration&utm_source=button&utm_campaign=pi-roam)
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/pi-roam?utm_medium=integration&utm_source=button&utm_campaign=pi-roam)
 
-Self-host [Pi Roam](https://pi.dev/roam), Earendil's open-source agent workspace, on an always-on server and open it from your laptop, phone or tablet. No tunnel to set up.
+Self-host [Pi Roam](https://pi.dev/roam), the open-source AI agent workspace by Earendil, on an always-on server and open it from your laptop, phone or tablet. No tunnel to set up.
+
+Pi here is the [Pi coding agent](https://github.com/earendil-works/pi), not the Raspberry Pi.
 
 > **Unofficial.** A community package, not made or endorsed by Earendil. It installs the unmodified upstream release from npm. Pi Roam itself is an alpha.
 
@@ -23,7 +25,12 @@ Self-host [Pi Roam](https://pi.dev/roam), Earendil's open-source agent workspace
 3. Open the link under `OPEN THIS LINK TO SIGN IN`. It works once, for 10 minutes. Restart the service for a new one.
 4. Add a model provider, then open **Coding** and start a session.
 
-To sign in on your phone, use **Your settings → Sign-ins and security → Sign in another device**.
+## Use Pi Roam on your phone
+
+1. On a computer where you are signed in, open **Your settings → Sign-ins and security → Sign in another device**.
+2. Scan the QR code with your phone, or open the link there.
+
+The phone then has its own sign-in, which you can end from the same page. You don't need Radius, Earendil's optional remote access service.
 
 ## Run with Docker
 
@@ -38,7 +45,7 @@ docker run -d --name pi-roam --restart unless-stopped \
 docker logs pi-roam
 ```
 
-`RAILWAY_PUBLIC_DOMAIN` is the host name your proxy serves; Railway sets it for you. The proxy must pass on the original `Host` header.
+`RAILWAY_PUBLIC_DOMAIN` is the host name your proxy serves; Railway sets it for you. The proxy must pass on the original `Host` header and support WebSockets. The image is built for x86-64 only.
 
 ## Configuration
 
@@ -69,7 +76,7 @@ Pi Roam listens on loopback only and refuses unknown host names, a guard against
 
 - **No sign-in link in the logs:** check that the service has a public domain, then redeploy.
 - **"Link expired" or already used:** restart the service and open the new link.
-- **403 on a custom domain:** add it to `ROAM_EXTRA_HOSTS` and redeploy.
+- **403 on a custom domain or behind a reverse proxy:** Pi Roam refuses host names it doesn't know. On Railway, add the domain to `ROAM_EXTRA_HOSTS` and redeploy. With Docker, set `RAILWAY_PUBLIC_DOMAIN` to the public name, and make the proxy keep the `Host` header (nginx: `proxy_set_header Host $host;`).
 - **Data gone after a redeploy:** make sure a volume is mounted at `/data`.
 
 ## License
