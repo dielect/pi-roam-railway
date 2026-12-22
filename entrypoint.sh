@@ -18,25 +18,44 @@ stop() {
 }
 trap stop TERM INT
 
-update() {
-  local script=/tmp/roam-install.sh
-  gosu pi curl -fsSL -m 60 https://pi.dev/roam/install.sh -o "$script" \
-    && gosu pi mkdir -p /data/.roam-latest/home \
-    && gosu pi env HOME=/data/.roam-latest/home XDG_DATA_HOME=/data/.roam-latest \
-         timeout 300 sh "$script" --yes --no-enroll >/tmp/roam-install.log 2>&1
+bundled="$(cat /opt/roam/version)"
+versions=/data/.roam-versions
+wanted="${ROAM_VERSION:-$bundled}"
+
+# Installs release $1 on the volume, unless it is there or in this image.
+install_release() {
+  [ "$1" != "$bundled" ] || return 0
+  [ ! -x "$versions/$1/node_modules/.bin/pi-roam" ] || return 0
+  echo "Installing Pi Roam $1..."
+  rm -rf "$versions/.new"
+  gosu pi mkdir -p "$versions/.new"
+  gosu pi timeout 600 npm install --prefix "$versions/.new" --cache /tmp/npm-cache \
+    --ignore-scripts --no-audit --no-fund --loglevel=error "@earendil-works/pi-roam@$1" || return 1
+  rm -rf "${versions:?}/$1"
+  mv "$versions/.new" "$versions/$1"
 }
 
-export ROAM_VERSION="${ROAM_VERSION:-tested}"
-case "$ROAM_VERSION" in
-  tested) ;;
-  latest)
-    echo "ROAM_VERSION=latest: checking for the latest Pi Roam release..."
-    update || { tail -n 5 /tmp/roam-install.log 2>/dev/null || true; echo "Update failed, using the version already here."; }
-    ;;
-  *) echo "ROAM_VERSION must be \"tested\" or \"latest\", not \"$ROAM_VERSION\""; exit 1 ;;
-esac
+if [ "$wanted" = latest ]; then
+  version="$(gosu pi timeout 60 npm view @earendil-works/pi-roam@latest version --cache /tmp/npm-cache 2>/dev/null || true)"
+  if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || ! install_release "$version"; then
+    version="$(cat "$versions/last" 2>/dev/null || echo "$bundled")"
+    [ -x "$versions/$version/node_modules/.bin/pi-roam" ] || version="$bundled"
+    echo "Could not get the latest Pi Roam, staying on $version."
+  fi
+elif [[ "$wanted" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  version="$wanted"
+  install_release "$version" || { echo "Could not install Pi Roam $version. Check that this release exists: https://www.npmjs.com/package/@earendil-works/pi-roam?activeTab=versions"; exit 1; }
+else
+  echo "ROAM_VERSION must be a release number such as $bundled, or \"latest\". It is \"$wanted\"."
+  exit 1
+fi
+echo "$version" > /run/roam-version
+gosu pi mkdir -p "$versions"
+echo "$version" > "$versions/last"
+# Keep only the release in use.
+find "$versions" -mindepth 1 -maxdepth 1 -type d ! -name "$version" -exec rm -rf {} +
 
-echo "Starting Pi Roam $(gosu pi pi-roam --version) ($ROAM_VERSION)..."
+echo "Starting Pi Roam $version..."
 gosu pi pi-roam start 2>&1 >/dev/null
 gosu pi caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
 caddy=$!

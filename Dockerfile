@@ -1,7 +1,7 @@
 FROM caddy:2 AS caddy
 
-# Pi Roam ships glibc builds only, so no Alpine.
-FROM debian:trixie-slim
+# Pi Roam needs glibc and Node 26.15.1 or newer.
+FROM node:26-trixie-slim
 
 LABEL org.opencontainers.image.source="https://github.com/dielect/pi-roam-railway" \
       org.opencontainers.image.description="Pi Roam, self-hosted on Railway or Docker (unofficial)" \
@@ -11,17 +11,17 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       bash ca-certificates curl git gosu jq less openssh-client procps ripgrep tini unzip xz-utils \
  && rm -rf /var/lib/apt/lists/* \
- && useradd --uid 1000 --home-dir /data --no-create-home --shell /bin/bash pi
+ && groupmod -n pi node \
+ && usermod -l pi -d /data node
 
 COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
 
-# The upstream installer checks every download against its manifest's SHA-256.
-RUN curl -fsSL https://pi.dev/roam/install.sh -o /tmp/install.sh \
- && mkdir -p /opt/roam-home \
- && HOME=/opt/roam-home XDG_DATA_HOME=/opt/roam sh /tmp/install.sh --yes --no-enroll \
- && chmod -R a+rX /opt/roam /opt/roam-home \
- && rm /tmp/install.sh \
- && gosu pi /opt/roam/pi/install/current/bin/pi-roam --version
+# The Pi Roam release in this image, and the default ROAM_VERSION.
+ARG ROAM_RELEASE=1.11.0
+RUN npm install --prefix /opt/roam --ignore-scripts --no-audit --no-fund --cache /tmp/npm "@earendil-works/pi-roam@$ROAM_RELEASE" \
+ && rm -rf /tmp/npm \
+ && echo "$ROAM_RELEASE" > /opt/roam/version \
+ && gosu pi env HOME=/tmp /opt/roam/node_modules/.bin/pi-roam --version
 
 # Installed by device policy, so both must belong to root and be writable by nobody else.
 COPY plugin/ /opt/roam-plugins/railway/

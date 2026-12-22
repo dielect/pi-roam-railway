@@ -8,7 +8,7 @@
 
 Pi Roam is a server that keeps your sessions, sign-ins and files. By default it listens on localhost only, so reaching it from a phone normally needs a tunnel. This template gives it a public HTTPS domain, WebSockets, a health check and a persistent volume in one service. There is no default password: you sign in with a one-time link from the deploy logs. Agents run commands inside this container instead of on your personal computer.
 
-This is an unofficial community template that installs the unmodified upstream build. Pi Roam is still an alpha, so keep backups.
+This is an unofficial community template that installs the unmodified upstream release. Pi Roam is still an alpha, so keep backups.
 
 ## Getting Started
 
@@ -41,11 +41,11 @@ To use Pi Roam on your phone, open **Your settings → Sign-ins and security →
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `ROAM_VERSION` | `tested` | `tested` runs the build this template was tested with. `latest` installs the newest upstream release at every start |
+| `ROAM_VERSION` | `1.11.0` | The Pi Roam release to run. Set another release number, or `latest` for the newest release at every start |
 | `PORT` | `8080` | Port behind the public domain. Leave as is |
 | `ROAM_EXTRA_HOSTS` | not set | Your custom domain, if you add one |
 
-Everything is stored on the volume at `/data`. A newer Pi Roam may convert your data, so back up before switching to `latest`, and don't expect to go back.
+Everything is stored on the volume at `/data`. A newer Pi Roam may convert your data, so back up before you upgrade, and don't expect to go back.
 
 In our test the idle service used about 220 MB of memory, with peaks around 430 MB. Agent work needs more. Model usage is billed by your provider.
 

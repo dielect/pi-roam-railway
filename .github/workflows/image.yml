@@ -36,20 +36,38 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: other.example.com' http://localhost:8080/)" = 403
           docker rm -f roam
           check() {
-            for _ in $(seq 90); do docker logs roam 2>&1 | grep -q "OPEN THIS LINK" && break; sleep 2; done
+            for _ in $(seq 120); do docker logs roam 2>&1 | grep -q "OPEN THIS LINK" && break; sleep 2; done
             docker logs roam 2>&1 | sed 's/#.*/#hidden/'
             docker logs roam 2>&1 | grep -q "OPEN THIS LINK"
           }
-          # ROAM_VERSION=latest installs the newest release on the volume
-          docker run -d --name roam -e RAILWAY_PUBLIC_DOMAIN=roam.example.com -e ROAM_VERSION=latest candidate
+          release=$(docker run --rm --entrypoint cat candidate /opt/roam/version)
+          host="-e RAILWAY_PUBLIC_DOMAIN=roam.example.com"
+          echo "== the release in the image, offline"
+          docker run -d --name roam --network none $host -e ROAM_VERSION=$release candidate
           check
-          docker exec roam test -x /data/.roam-latest/pi/install/current/bin/pi-roam
           docker rm -f roam
-          # and falls back to the build in the image when it can't download
-          docker run -d --name roam --network none -e RAILWAY_PUBLIC_DOMAIN=roam.example.com -e ROAM_VERSION=latest candidate
+          echo "== latest"
+          docker run -d --name roam $host -e ROAM_VERSION=latest candidate
           check
-          docker logs roam 2>&1 | grep -q "Update failed"
           docker rm -f roam
+          echo "== latest, offline"
+          docker run -d --name roam --network none $host -e ROAM_VERSION=latest candidate
+          check
+          docker logs roam 2>&1 | grep -q "staying on $release"
+          docker rm -f roam
+          echo "== a release that is not in the image"
+          echo 0.0.0 > /tmp/version
+          docker run -d --name roam -v /tmp/version:/opt/roam/version:ro $host -e ROAM_VERSION=$release candidate
+          check
+          docker exec roam test -x /data/.roam-versions/$release/node_modules/.bin/pi-roam
+          docker exec roam du -sh /data/.roam-versions
+          docker exec roam pgrep -af /data/.roam-versions/$release >/dev/null
+          docker rm -f roam
+          echo "== a typo and a missing release stop with a message"
+          docker run --rm $host -e ROAM_VERSION=testes candidate > /tmp/out && exit 1
+          grep "must be a release number" /tmp/out
+          docker run --rm $host -e ROAM_VERSION=99.0.0 candidate > /tmp/out 2>&1 && exit 1
+          grep "Could not install Pi Roam 99.0.0" /tmp/out
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -57,11 +75,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push
         run: |
-          build=$(docker run --rm --entrypoint sh candidate -c 'basename "$(readlink -f /opt/roam/pi/install/current)"')
-          case "$build" in ""|*[!0-9]*) build=$(docker run --rm --entrypoint sh candidate -c 'ls /opt/roam/pi/install/pi-roam' | tail -n 1) ;; esac
-          case "$build" in ""|*[!0-9]*) echo "no Pi Roam build number: $build"; exit 1 ;; esac
-          for tag in "$build" "$build-${GITHUB_SHA::7}" latest; do
+          release=$(docker run --rm --entrypoint cat candidate /opt/roam/version)
+          for tag in "$release" "$release-${GITHUB_SHA::7}" latest; do
             docker tag candidate "$IMAGE:$tag"
             docker push "$IMAGE:$tag"
           done
-          echo "Pushed $IMAGE:$build-${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pushed $IMAGE:$release-${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"

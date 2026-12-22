@@ -2,7 +2,7 @@
 
 Self-host [Pi Roam](https://pi.dev/roam), Earendil's open-source agent workspace, on an always-on server and open it from your laptop, phone or tablet. No tunnel to set up.
 
-> **Unofficial.** A community package, not made or endorsed by Earendil. It installs the unmodified upstream stable build. Pi Roam itself is an alpha.
+> **Unofficial.** A community package, not made or endorsed by Earendil. It installs the unmodified upstream release from npm. Pi Roam itself is an alpha.
 
 ![Pi Roam running on a Railway domain, showing the Coding app and model providers](assets/pi-roam-desktop.png)
 
@@ -44,12 +44,14 @@ docker logs pi-roam
 | --- | --- | --- |
 | `PORT` | `8080` | Port the container listens on |
 | `RAILWAY_PUBLIC_DOMAIN` | set by Railway | Host name Pi Roam answers on |
-| `ROAM_VERSION` | `tested` | `tested`: the build in this image. `latest`: the newest upstream release, checked at every start |
+| `ROAM_VERSION` | the release in the image | A release number such as `1.11.0`, or `latest`, checked at every start |
 | `ROAM_EXTRA_HOSTS` | empty | More host names, comma-separated, such as a custom domain |
 
 ### Choosing a version
 
-`tested` never changes until you deploy a newer image. `latest` runs the official installer at every start and keeps the result on the volume (about 520 MB); if the download fails, the version already there is used. A newer Pi Roam may convert your data, so back up before switching, and don't expect to go back from `latest` to an older `tested` build.
+Set `ROAM_VERSION` to any [release on npm](https://www.npmjs.com/package/@earendil-works/pi-roam?activeTab=versions) from `1.11.0` on to stay on it, or to `latest` to get the newest release at every start. A release that isn't in the image is installed on the volume. If `latest` can't be fetched, the last version used is started.
+
+A newer Pi Roam may convert your data. Back up before you upgrade, and don't expect to go back.
 
 ## How it works
 
