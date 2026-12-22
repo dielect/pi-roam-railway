@@ -18,7 +18,25 @@ stop() {
 }
 trap stop TERM INT
 
-echo "Starting Pi Roam..."
+update() {
+  local script=/tmp/roam-install.sh
+  gosu pi curl -fsSL -m 60 https://pi.dev/roam/install.sh -o "$script" \
+    && gosu pi mkdir -p /data/.roam-latest/home \
+    && gosu pi env HOME=/data/.roam-latest/home XDG_DATA_HOME=/data/.roam-latest \
+         timeout 300 sh "$script" --yes --no-enroll >/tmp/roam-install.log 2>&1
+}
+
+export ROAM_VERSION="${ROAM_VERSION:-tested}"
+case "$ROAM_VERSION" in
+  tested) ;;
+  latest)
+    echo "ROAM_VERSION=latest: checking for the latest Pi Roam release..."
+    update || { tail -n 5 /tmp/roam-install.log 2>/dev/null || true; echo "Update failed, using the version already here."; }
+    ;;
+  *) echo "ROAM_VERSION must be \"tested\" or \"latest\", not \"$ROAM_VERSION\""; exit 1 ;;
+esac
+
+echo "Starting Pi Roam $(gosu pi pi-roam --version) ($ROAM_VERSION)..."
 gosu pi pi-roam start 2>&1 >/dev/null
 gosu pi caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
 caddy=$!

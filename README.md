@@ -42,7 +42,12 @@ docker logs pi-roam
 | --- | --- | --- |
 | `PORT` | `8080` | Port the container listens on |
 | `RAILWAY_PUBLIC_DOMAIN` | set by Railway | Host name Pi Roam answers on |
+| `ROAM_VERSION` | `tested` | `tested`: the build in this image. `latest`: the newest upstream release, checked at every start |
 | `ROAM_EXTRA_HOSTS` | empty | More host names, comma-separated, such as a custom domain |
+
+### Choosing a version
+
+`tested` never changes until you deploy a newer image. `latest` runs the official installer at every start and keeps the result on the volume (about 520 MB); if the download fails, the version already there is used. A newer Pi Roam may convert your data, so back up before switching, and don't expect to go back from `latest` to an older `tested` build.
 
 ## How it works
 

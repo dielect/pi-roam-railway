@@ -19,10 +19,9 @@ COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
 RUN curl -fsSL https://pi.dev/roam/install.sh -o /tmp/install.sh \
  && mkdir -p /opt/roam-home \
  && HOME=/opt/roam-home XDG_DATA_HOME=/opt/roam sh /tmp/install.sh --yes --no-enroll \
- && ln -s /opt/roam/pi/install/current/bin/pi-roam /usr/local/bin/pi-roam \
  && chmod -R a+rX /opt/roam /opt/roam-home \
  && rm /tmp/install.sh \
- && gosu pi pi-roam --version
+ && gosu pi /opt/roam/pi/install/current/bin/pi-roam --version
 
 # Installed by device policy, so both must belong to root and be writable by nobody else.
 COPY plugin/ /opt/roam-plugins/railway/
@@ -30,8 +29,9 @@ COPY pi.json /etc/pi/pi.json
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY entrypoint.sh /usr/local/bin/entrypoint
 COPY roam-link.sh /usr/local/bin/roam-link
+COPY pi-roam.sh /usr/local/bin/pi-roam
 RUN chmod -R u=rwX,go=rX /opt/roam-plugins /etc/pi /etc/caddy \
- && chmod 0755 /usr/local/bin/entrypoint /usr/local/bin/roam-link
+ && chmod 0755 /usr/local/bin/entrypoint /usr/local/bin/roam-link /usr/local/bin/pi-roam
 
 ENV HOME=/data
 WORKDIR /data
