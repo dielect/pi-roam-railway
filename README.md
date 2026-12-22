@@ -4,6 +4,8 @@ Self-host [Pi Roam](https://pi.dev/roam), Earendil's open-source agent workspace
 
 > **Unofficial.** A community package, not made or endorsed by Earendil. It installs the unmodified upstream stable build. Pi Roam itself is an alpha.
 
+![Pi Roam running on a Railway domain, showing the Coding app and model providers](assets/pi-roam-desktop.png)
+
 ## What you get
 
 - **Public HTTPS address** on your Railway domain, WebSockets included.
