@@ -1,0 +1,7 @@
+{
+  "name": "railway.public-domain",
+  "version": "0.1.0",
+  "title": "Railway public domain",
+  "description": "Lets this Pi answer on its Railway domain.",
+  "icon": "public"
+}

@@ -1,0 +1,52 @@
+name: image
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "assets/**", "LICENSE"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          no-cache: true
+          tags: candidate
+      - name: Smoke test
+        run: |
+          docker run -d --name roam -e RAILWAY_PUBLIC_DOMAIN=roam.example.com -p 8080:8080 candidate
+          for _ in $(seq 60); do docker logs roam 2>&1 | grep -q "OPEN THIS LINK" && break; sleep 2; done
+          docker logs roam 2>&1 | sed 's/#.*/#hidden/'
+          docker logs roam 2>&1 | grep -q '^https://roam.example.com/_pi-roam/sign-in/owner/#'
+          curl -fsS -o /dev/null http://localhost:8080/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: roam.example.com' http://localhost:8080/)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: other.example.com' http://localhost:8080/)" = 403
+          docker rm -f roam
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push
+        run: |
+          build=$(docker run --rm --entrypoint sh candidate -c 'basename "$(readlink -f /opt/roam/pi/install/current)"')
+          case "$build" in ""|*[!0-9]*) build=$(docker run --rm --entrypoint sh candidate -c 'ls /opt/roam/pi/install/pi-roam' | tail -n 1) ;; esac
+          case "$build" in ""|*[!0-9]*) echo "no Pi Roam build number: $build"; exit 1 ;; esac
+          for tag in "$build" "$build-${GITHUB_SHA::7}" latest; do
+            docker tag candidate "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
+          echo "Pushed $IMAGE:$build-${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
