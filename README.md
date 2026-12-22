@@ -1,5 +1,7 @@
 # Pi Roam on Railway and Docker
 
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/pi-roam?utm_medium=integration&utm_source=button&utm_campaign=pi-roam)
+
 Self-host [Pi Roam](https://pi.dev/roam), Earendil's open-source agent workspace, on an always-on server and open it from your laptop, phone or tablet. No tunnel to set up.
 
 > **Unofficial.** A community package, not made or endorsed by Earendil. It installs the unmodified upstream release from npm. Pi Roam itself is an alpha.
@@ -16,7 +18,7 @@ Self-host [Pi Roam](https://pi.dev/roam), Earendil's open-source agent workspace
 
 ## Deploy on Railway
 
-1. Deploy the template and wait until the service is online.
+1. [Deploy the template](https://railway.com/deploy/pi-roam) and wait until the service is online.
 2. Open the service's **Deploy Logs** and scroll to the end.
 3. Open the link under `OPEN THIS LINK TO SIGN IN`. It works once, for 10 minutes. Restart the service for a new one.
 4. Add a model provider, then open **Coding** and start a session.
